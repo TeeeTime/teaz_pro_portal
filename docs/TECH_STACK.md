@@ -134,21 +134,24 @@ matters.
   IBM Plex Sans as the house typeface, every layout designed to work at
   mobile widths and at a half-desktop-screen width, not just full desktop.
   This applies to every app, not just portal. Full guide, including the
-  reasoning and the icon/token mechanics: `frontend/docs/STYLE_GUIDE.md`.
-- **Theming**: every themeable value is a CSS custom property defined in
-  `frontend/src/styles/themes.css`, scoped per theme under
+  reasoning, the icon/token mechanics, and the mobile/container-query
+  convention: `teaz_pro/docs/STYLE_GUIDE.md` in the hub repo.
+- **Theming**: every themeable value is a CSS custom property, loaded from
+  `@teeetime/teaz-pro-ui/themes.css` (imported in `frontend/src/assets/main.css`
+  — portal keeps no local copy), scoped per theme under
   `:root[data-theme="..."]`. Three themes exist today: `light`, `dark`,
   `dark-blue`. Components never hardcode a color. Full token reference and
-  the checklist for adding a theme/token: `frontend/docs/COLOR_SCHEMES.md`.
-- **Reusable layout primitives**: generic, app-agnostic components (e.g.
-  `frontend/src/components/grid/GridLayout.vue` + `GridItem.vue`, and
-  `frontend/src/components/layout/TopBar.vue`) are kept free of any
-  app-specific knowledge on purpose — they're candidates to be pulled into
-  a standalone component library shared across apps later. When building a
-  new generic UI piece, ask "does this know anything about what app it's
-  in?" — if yes, that knowledge belongs in a wrapper component (e.g.
-  `AppTile.vue`) or a slot, not the primitive itself. See
-  `frontend/src/components/grid/README.md` for a worked example.
+  the checklist for adding a theme/token: `teaz_pro/docs/COLOR_SCHEMES.md`.
+- **Reusable layout primitives**: generic, app-agnostic components (`GridLayout`
+  + `GridItem`, `TopBar`, `Avatar`, tiles, `Icon`) live in the shared
+  `teaz_pro_ui` library, not in this repo — portal only imports them (see
+  `teaz_pro/docs/UI_LIBRARY.md`). They're kept free of any app-specific
+  knowledge on purpose. When building a new generic UI piece, ask "does this
+  know anything about what app it's in?" — if yes, that knowledge belongs in
+  a wrapper component (e.g. portal's own `AppTile`-style tiles under
+  `frontend/src/components/dashboard/`) or a slot, not the primitive itself.
+  See `teaz_pro_ui`'s `src/components/grid/README.md` for a worked example,
+  including its container-query-driven phone mode.
 - Scaffolding note: `create-vue`'s default boilerplate (welcome page, demo
   icons, Vue-green theme in `base.css`) gets deleted, not kept around — it
   isn't part of this stack's conventions.
