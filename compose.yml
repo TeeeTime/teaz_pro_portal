@@ -1,6 +1,7 @@
 # Production deploy on the VPS: `docker compose up -d --build`.
 # Expects the shared Traefik instance on the external "proxy" network
-# with a certificate resolver named "le".
+# with a certificate resolver named "le", the shared Postgres server on the
+# external "db" network, and the variables below in .env (see README).
 services:
   frontend:
     build: ./frontend
@@ -23,15 +24,24 @@ services:
       SPRING_PROFILES_ACTIVE: prod
       # Heap follows mem_limit; the periodic G1 cycle hands idle memory back to the host.
       JAVA_TOOL_OPTIONS: "-XX:+UseG1GC -XX:MaxRAMPercentage=75 -XX:InitialRAMPercentage=10 -XX:G1PeriodicGCInterval=60000"
-    networks: [proxy]
+      # Own database "portal" with own user "portal" on the shared Postgres server.
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?set SPRING_DATASOURCE_URL in .env, see README}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?set SPRING_DATASOURCE_USERNAME in .env, see README}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?set SPRING_DATASOURCE_PASSWORD in .env, see README}
+    networks: [proxy, db]
     labels:
       - traefik.enable=true
       # Same host, /api only; Traefik prefers this longer rule over the frontend's.
       - traefik.http.routers.portal-api.rule=Host(`portal.teaz.pro`) && PathPrefix(`/api`)
       - traefik.http.routers.portal-api.tls.certresolver=le
       - traefik.http.services.portal-api.loadbalancer.server.port=8080
+      # Traefik must reach it via "proxy", not the database network.
+      - traefik.docker.network=proxy
       - pro.teaz.pulse.app=Portal
 
 networks:
   proxy:
+    external: true
+  # The shared Postgres server's network (internal), see /opt/teazpro/postgres.
+  db:
     external: true

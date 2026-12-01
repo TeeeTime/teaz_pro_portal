@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { Icon } from '@teeetime/teaz-pro-ui'
 import type { FitnessLatestRun } from '@/data/fitnessRuns'
+import type { Density } from '@/tiles/types'
 
 export interface FitnessLatestTileProps {
   icon: string
   name: string
   latest: FitnessLatestRun
+  /** compact (1×1): stacked; regular (2×1): distance beside name, date and pace. */
+  density?: Density
 }
 
-defineProps<FitnessLatestTileProps>()
+withDefaults(defineProps<FitnessLatestTileProps>(), { density: 'compact' })
 
 /* The user's latest run (from Teaz Fitness). Portal-only: it knows Fitness's data. */
 </script>
 
 <template>
-  <div class="latest-tile">
+  <div class="latest-tile" :class="`latest-tile--${density}`">
     <div class="latest-tile__header">
       <Icon class="latest-tile__icon" :name="icon" />
       <span class="latest-tile__name">{{ name }}</span>
@@ -62,6 +65,32 @@ defineProps<FitnessLatestTileProps>()
 .latest-tile__body {
   margin-top: auto;
   min-width: 0;
+}
+
+/* Wide: the distance on the left, name and pace to its right. */
+.latest-tile--regular .latest-tile__body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'distance run'
+    'distance detail';
+  align-items: center;
+  column-gap: 16px;
+}
+
+.latest-tile--regular .latest-tile__distance {
+  grid-area: distance;
+  font-size: 2.25rem;
+}
+
+.latest-tile--regular .latest-tile__run {
+  grid-area: run;
+  align-self: end;
+}
+
+.latest-tile--regular .latest-tile__detail {
+  grid-area: detail;
+  align-self: start;
 }
 
 .latest-tile__run,

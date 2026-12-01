@@ -2,14 +2,26 @@
 import { computed } from 'vue'
 import { Icon } from '@teeetime/teaz-pro-ui'
 import type { FitnessWeekly } from '@/data/fitnessRuns'
+import type { Density } from '@/tiles/types'
 
 export interface FitnessWeeklyTileProps {
   icon: string
   name: string
   weekly: FitnessWeekly
+  /**
+   * compact (1×1): this week's km and the change on last week, no bars;
+   * regular (2×1): the last 6 weeks; expanded (2×2 and up): all 12.
+   */
+  density?: Density
 }
 
-const props = defineProps<FitnessWeeklyTileProps>()
+const props = withDefaults(defineProps<FitnessWeeklyTileProps>(), { density: 'expanded' })
+
+const weeks = computed(() => (props.density === 'regular' ? props.weekly.weeks.slice(-6) : props.weekly.weeks))
+const delta = computed(() => {
+  const change = parseFloat(props.weekly.thisWeek) - parseFloat(props.weekly.lastWeek)
+  return Number.isFinite(change) ? `${change > 0 ? '+' : change < 0 ? '−' : '±'}${Math.abs(change).toFixed(1)} km` : ''
+})
 
 /*
  * Kilometers per week (from Teaz Fitness) as plain bars. Portal-only: it
@@ -18,7 +30,7 @@ const props = defineProps<FitnessWeeklyTileProps>()
  * current week (so far) is the accent bar, earlier weeks the de-emphasis
  * hue. Square bar ends, per the house rule.
  */
-const max = computed(() => Math.max(...props.weekly.weeks.map((w) => w.km), 1))
+const max = computed(() => Math.max(...weeks.value.map((w) => w.km), 1))
 
 function height(km: number): string {
   return `${(km / max.value) * 100}%`
@@ -26,13 +38,13 @@ function height(km: number): string {
 
 const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const firstLabel = computed(() => {
-  const first = props.weekly.weeks[0]
+  const first = weeks.value[0]
   return first ? DAY_MONTH.format(new Date(`${first.weekStart}T00:00:00Z`)) : ''
 })
 </script>
 
 <template>
-  <div class="weekly-tile">
+  <div class="weekly-tile" :class="`weekly-tile--${density}`">
     <div class="weekly-tile__header">
       <Icon class="weekly-tile__icon" :name="icon" />
       <span class="weekly-tile__name">{{ name }}</span>
@@ -41,23 +53,25 @@ const firstLabel = computed(() => {
     <template v-if="weekly.weeks.length">
       <div class="weekly-tile__figures">
         <span class="weekly-tile__value">{{ weekly.thisWeek }} <span class="weekly-tile__unit">km this week</span></span>
-        <span class="weekly-tile__compare">Last week {{ weekly.lastWeek }} km</span>
+        <span v-if="density === 'compact'" class="weekly-tile__compare">{{ delta }} on last week</span>
+        <span v-else class="weekly-tile__compare">Last week {{ weekly.lastWeek }} km</span>
       </div>
 
-      <div class="weekly-tile__chart" role="img" :aria-label="`Kilometers per week, last ${weekly.weeks.length} weeks`">
-        <div
-          v-for="(week, i) in weekly.weeks"
-          :key="week.weekStart"
-          class="weekly-tile__column"
-        >
+      <div
+        v-if="density !== 'compact'"
+        class="weekly-tile__chart"
+        role="img"
+        :aria-label="`Kilometers per week, last ${weeks.length} weeks`"
+      >
+        <div v-for="(week, i) in weeks" :key="week.weekStart" class="weekly-tile__column">
           <div
             class="weekly-tile__bar"
-            :class="{ 'weekly-tile__bar--current': i === weekly.weeks.length - 1 }"
+            :class="{ 'weekly-tile__bar--current': i === weeks.length - 1 }"
             :style="{ height: height(week.km) }"
           />
         </div>
       </div>
-      <div class="weekly-tile__axis" aria-hidden="true">
+      <div v-if="density !== 'compact'" class="weekly-tile__axis" aria-hidden="true">
         <span>{{ firstLabel }}</span>
         <span>Now</span>
       </div>
@@ -113,6 +127,18 @@ const firstLabel = computed(() => {
   font-size: 0.85rem;
   font-weight: 500;
   color: var(--color-text-secondary);
+}
+
+.weekly-tile--compact .weekly-tile__figures {
+  margin-top: auto;
+}
+
+.weekly-tile--compact .weekly-tile__value {
+  font-size: 1.75rem;
+}
+
+.weekly-tile--compact .weekly-tile__unit {
+  display: block;
 }
 
 .weekly-tile__compare {

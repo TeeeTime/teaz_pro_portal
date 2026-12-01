@@ -2,14 +2,21 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Icon } from '@teeetime/teaz-pro-ui'
 import type { PerformanceLoad, PerformancePoint } from '@/data/pulseLoad'
+import type { Density } from '@/tiles/types'
 
 export interface PerformanceTileProps {
   icon: string
   name: string
   load: PerformanceLoad
+  /**
+   * compact (2×1): only the server's totals in the legend (the chart keeps
+   * all four lines), no server spec; regular and expanded: everything, the
+   * chart as tall as the tile.
+   */
+  density?: Density
 }
 
-const props = defineProps<PerformanceTileProps>()
+const props = withDefaults(defineProps<PerformanceTileProps>(), { density: 'regular' })
 
 /*
  * The server's CPU and memory over the last hour (from Teaz Pulse), all four
@@ -102,7 +109,7 @@ const legend = computed(() => {
     { ...series.value[1]!, value: percent(p?.cpuTeaz) },
     { ...series.value[2]!, value: percent(p?.memory) },
     { ...series.value[3]!, value: percent(p?.memoryTeaz) },
-  ]
+  ].filter((item) => props.density !== 'compact' || !item.teaz)
 })
 
 const readoutTime = computed(() => (hovered.value === null || !shown.value ? 'Now' : TIME.format(shown.value.at)))
@@ -114,7 +121,7 @@ const windowLabel = computed(() => `−${Math.round(props.load.windowMs / 60_000
     <div class="perf-tile__header">
       <Icon class="perf-tile__icon" :name="icon" />
       <span class="perf-tile__name">{{ name }}</span>
-      <span v-if="load.server" class="perf-tile__server">{{ load.server }}</span>
+      <span v-if="load.server && density !== 'compact'" class="perf-tile__server">{{ load.server }}</span>
     </div>
 
     <template v-if="points.length >= 2">
