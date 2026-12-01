@@ -78,6 +78,8 @@ onMounted(() => {
   columnsObserver = new ResizeObserver(measureColumns)
   if (gridRoot.value) columnsObserver.observe(gridRoot.value)
 })
+// The grid itself only renders once the layout has loaded.
+watch(editor.loaded, () => nextTick(measureColumns))
 onBeforeUnmount(() => columnsObserver?.disconnect())
 
 type Mode = 'desktop' | 'tablet' | 'phone'
@@ -213,9 +215,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       Order is the layout's order on every screen; each size comes from the
       tile's type (registry.ts) for the desktop, tablet and phone grids.
     -->
-    <div ref="gridRoot" class="dashboard__grid" :class="{ 'dashboard__grid--loading': !editor.loaded.value }">
-      <GridLayout :columns="5" :gap="16" phone :phone-row-height="56">
-        <TransitionGroup name="tile">
+    <!--
+      Not rendered until the stored layout is known: rendering the default
+      meanwhile (even hidden) meant swapping it out on load, which showed
+      both for a moment.
+    -->
+    <div ref="gridRoot" class="dashboard__grid">
+      <GridLayout v-if="editor.loaded.value" :columns="5" :gap="16" phone :phone-row-height="56">
+        <!--
+          Durations given, not read from CSS: Vue would otherwise also count
+          GridItem's hover transitions and the edit-mode wiggle (infinite)
+          as enter/leave animations, and a removed cell would keep its spot
+          until they timed out.
+        -->
+        <TransitionGroup name="tile" :duration="{ enter: 200, leave: 0 }">
           <GridItem
             v-for="tile in editor.layout.value.tiles"
             :key="tile.id"
@@ -286,11 +299,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-text-primary);
-}
-
-/* Until the stored layout is known: no flash of the default for users who customized. */
-.dashboard__grid--loading {
-  visibility: hidden;
 }
 
 .dashboard--editing {
