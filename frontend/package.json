@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@teeetime/teaz-pro-ui": "github:TeeeTime/teaz_pro_ui#v0.10.0",
+    "@teeetime/teaz-pro-ui": "github:TeeeTime/teaz_pro_ui#v0.11.0",
     "keycloak-js": "^26.2.4",
     "vue": "^3.5.42"
   },
