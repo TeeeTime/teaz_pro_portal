@@ -199,6 +199,7 @@ export const TILES = {
     }),
   },
   wiki: link('Wiki', 'Your wikis and pages.', 'docs', 'https://wiki.teaz.pro'),
+  satisfactory: link('Satisfactory', 'Production lines for Satisfactory.', 'box', 'https://satisfactory.teaz.pro'),
   // Not a Teaz app: a plain link out, no Keycloak, nothing fetched.
   djcloud: link('DJ-Cloud', 'Your DJ music library.', 'headset', 'https://djcloud.cloud'),
   account: link('Account', 'Password, 2FA and profile picture.', 'user', 'https://account.teaz.pro'),
