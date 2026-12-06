@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { Icon, NoAccessTile, Sheet } from '@teeetime/teaz-pro-ui'
 import { useAuth } from '@/auth'
 import { TILES, density, type TileType } from '@/tiles/registry'
@@ -10,7 +10,13 @@ import type { Size, TileData, TileDefinition } from '@/tiles/types'
  * Every tile type, with a preview at the chosen size (mock data, like
  * `npm run dev`) and its sizes to pick from. Add appends it to the page.
  */
-const props = defineProps<{ open: boolean; layout: PortalLayout }>()
+const props = defineProps<{
+  open: boolean
+  layout: PortalLayout
+  /** A desktop grid cell's side and the gap between cells, in px, as the dashboard shows them. */
+  cellSize: number
+  gap: number
+}>()
 const emit = defineEmits<{ close: []; add: [type: TileType, size: Size] }>()
 
 const auth = useAuth()
@@ -44,13 +50,48 @@ function preview(type: TileType, def: TileDefinition) {
   return def.render({ data: NO_DATA, size, density: density(def, size) })
 }
 
-// Preview cells: small enough for two columns side by side in the sheet.
-const CELL = 150
-const GAP = 12
-const previewStyle = (size: Size) => ({
-  width: `${size.w * CELL + (size.w - 1) * GAP}px`,
-  height: `${size.h * CELL + (size.h - 1) * GAP}px`,
+/*
+ * Previews render at the tile's real size on the dashboard, so they lay out
+ * exactly like the real tile (same rows of data, same density), then are
+ * scaled down as a whole to fit the sheet. Never scaled up.
+ */
+const realSize = (size: Size) => ({
+  width: size.w * props.cellSize + (size.w - 1) * props.gap,
+  height: size.h * props.cellSize + (size.h - 1) * props.gap,
 })
+
+// Width available to a preview: every frame in the sheet is equally wide.
+const frameWidth = ref(0)
+const frameObserver = new ResizeObserver(([entry]) => {
+  if (entry) frameWidth.value = entry.contentRect.width
+})
+const frames = ref<HTMLElement[]>([])
+watch(
+  () => frames.value[0],
+  (frame, previous) => {
+    if (previous) frameObserver.unobserve(previous)
+    if (frame) frameObserver.observe(frame)
+  },
+)
+onBeforeUnmount(() => frameObserver.disconnect())
+
+function scaleFor(size: Size) {
+  const { width } = realSize(size)
+  return frameWidth.value > 0 ? Math.min(1, frameWidth.value / width) : 1
+}
+
+/** The box the scaled preview takes up in the sheet. */
+function boxStyle(size: Size) {
+  const { width, height } = realSize(size)
+  const scale = scaleFor(size)
+  return { width: `${width * scale}px`, height: `${height * scale}px` }
+}
+
+/** The tile itself, at its real size. */
+function tileStyle(size: Size) {
+  const { width, height } = realSize(size)
+  return { width: `${width}px`, height: `${height}px`, transform: `scale(${scaleFor(size)})` }
+}
 </script>
 
 <template>
@@ -70,10 +111,12 @@ const previewStyle = (size: Size) => ({
           </div>
         </div>
 
-        <div class="add-tiles__preview-frame">
-          <div class="add-tiles__preview" :style="previewStyle(chosen[type])" aria-hidden="true" inert>
-            <NoAccessTile v-if="def.withoutRole === 'locked' && !hasRole(def)" :icon="def.icon" :name="def.name" />
-            <component :is="preview(type, def).component" v-else v-bind="preview(type, def).props" />
+        <div ref="frames" class="add-tiles__preview-frame">
+          <div class="add-tiles__preview-box" :style="boxStyle(chosen[type])">
+            <div class="add-tiles__preview" :style="tileStyle(chosen[type])" aria-hidden="true" inert>
+              <NoAccessTile v-if="def.withoutRole === 'locked' && !hasRole(def)" :icon="def.icon" :name="def.name" />
+              <component :is="preview(type, def).component" v-else v-bind="preview(type, def).props" />
+            </div>
           </div>
         </div>
 
@@ -171,23 +214,34 @@ const previewStyle = (size: Size) => ({
   color: var(--color-text-secondary);
 }
 
-/* Wide previews (Performance 5×1) scroll sideways rather than squeeze. */
+/* The page background behind the preview, as on the dashboard. */
 .add-tiles__preview-frame {
-  overflow-x: auto;
   padding: 12px;
   background-color: var(--color-bg);
 }
 
+.add-tiles__preview-box {
+  position: relative;
+  transition:
+    width var(--transition-medium),
+    height var(--transition-medium);
+}
+
+/* Styled like the dashboard's GridItem, at its real size; scaled from the top left. */
 .add-tiles__preview {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   max-width: none;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   box-shadow: 0 1px 2px var(--color-shadow);
+  color: var(--color-text-primary);
   overflow: hidden;
-  transition:
-    width var(--transition-medium),
-    height var(--transition-medium);
+  transform-origin: top left;
+  transition: transform var(--transition-medium);
 }
 
 .add-tiles__footer {

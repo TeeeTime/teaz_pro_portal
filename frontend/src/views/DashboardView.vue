@@ -66,12 +66,19 @@ function rendered(tile: TileInstance) {
 
 const gridRoot = ref<HTMLElement | null>(null)
 const columns = ref(5)
+const GRID_GAP = 16
+/** A desktop cell's side as last measured; until then, the widest the page allows (1200 - padding). */
+const cellSize = ref((1152 - 4 * GRID_GAP) / 5)
 let columnsObserver: ResizeObserver | undefined
 
 function measureColumns() {
   const grid = gridRoot.value?.querySelector<HTMLElement>('.grid-layout')
   if (!grid) return
-  columns.value = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length || 5
+  const tracks = getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean)
+  columns.value = tracks.length || 5
+  // Add-tile previews show desktop sizes, so only the desktop grid's cells count.
+  const cell = parseFloat(tracks[0] ?? '')
+  if (columns.value === 5 && cell > 0) cellSize.value = cell
 }
 
 onMounted(() => {
@@ -221,7 +228,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       both for a moment.
     -->
     <div ref="gridRoot" class="dashboard__grid">
-      <GridLayout v-if="editor.loaded.value" :columns="5" :gap="16" phone :phone-row-height="56">
+      <GridLayout v-if="editor.loaded.value" :columns="5" :gap="GRID_GAP" phone :phone-row-height="56">
         <!--
           Durations given, not read from CSS: Vue would otherwise also count
           GridItem's hover transitions and the edit-mode wiggle (infinite)
@@ -275,7 +282,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <div class="dashboard__sr-only" aria-live="polite">{{ gridEditor.announcement.value }}</div>
 
-    <AddTileSheet :open="addOpen" :layout="editor.layout.value" @close="addOpen = false" @add="addTile" />
+    <AddTileSheet
+      :open="addOpen"
+      :layout="editor.layout.value"
+      :cell-size="cellSize"
+      :gap="GRID_GAP"
+      @close="addOpen = false"
+      @add="addTile"
+    />
   </div>
 </template>
 
