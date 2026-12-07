@@ -82,11 +82,11 @@ so it isn't clickable.
 Two tiles from Teaz Fitness (the user's Strava runs), both opening Fitness:
 
 - **Latest run**, second row, first column (1x1): name, date, distance,
-  pace and moving time from `GET https://fitness.teaz.pro/api/runs/latest`.
+  pace and moving time from `GET https://fitness.teaz.pro/api/activities/running/latest`.
 - **Weekly km**, first two rows, second and third column (2x2): this week's
   and last week's kilometers and a bar per week for the last 12 weeks
   (current week in the accent color) from
-  `GET https://fitness.teaz.pro/api/runs/weekly?weeks=12`.
+  `GET https://fitness.teaz.pro/api/activities/running/weekly?weeks=12`.
 
 Both refresh every five minutes and show "Powered by Strava". Users
 without a linked Strava account get "Connect Strava in Fitness.". Set by

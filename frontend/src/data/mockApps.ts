@@ -119,8 +119,9 @@ export const mockApps: EcosystemApp[] = [
     phone: { order: 1, colSpan: 3, rowSpan: 3 },
   },
   /*
-   * Live from Fitness's /api/runs/latest and /api/runs/weekly in builds (see
-   * fitnessRuns.ts); this mock data only shows in npm run dev.
+   * Live from Fitness's /api/activities/running/latest and
+   * /api/activities/running/weekly in builds (see fitnessRuns.ts); this mock
+   * data only shows in npm run dev.
    */
   {
     id: 'fitness-weekly',

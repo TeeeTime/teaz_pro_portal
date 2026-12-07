@@ -2,11 +2,12 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Ref } from 'vue'
 import { useAuth } from '@/auth'
 
-// Responses of Fitness's GET /api/runs/latest and /api/runs/weekly (see teaz_pro_fitness README),
-// only the fields the tiles use.
+// Responses of Fitness's GET /api/activities/running/latest and
+// /api/activities/running/weekly (see teaz_pro_fitness README), only the
+// fields the tiles use. Scoped to running, so distanceKm is always present.
 interface LatestRunResponse {
   connected: boolean
-  run: {
+  activity: {
     name: string
     startTime: string
     distanceKm: number
@@ -95,8 +96,8 @@ export function useFitnessTiles(): FitnessTiles {
 
   async function loadLatest() {
     try {
-      const data = await get<LatestRunResponse>('/api/runs/latest')
-      const run = data.run
+      const data = await get<LatestRunResponse>('/api/activities/running/latest')
+      const run = data.activity
       latest.value = {
         run: run && {
           name: run.name,
@@ -115,7 +116,7 @@ export function useFitnessTiles(): FitnessTiles {
 
   async function loadWeekly() {
     try {
-      const data = await get<WeeklyDistanceResponse>(`/api/runs/weekly?weeks=${WEEKS}`)
+      const data = await get<WeeklyDistanceResponse>(`/api/activities/running/weekly?weeks=${WEEKS}`)
       weekly.value = {
         weeks: data.connected ? data.weeks.map((w) => ({ weekStart: w.weekStart, km: w.distanceKm })) : [],
         thisWeek: ONE_DECIMAL.format(data.thisWeekKm),
