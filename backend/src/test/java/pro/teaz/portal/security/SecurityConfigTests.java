@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("prod")
+@ActiveProfiles({"prod", "test"})
 class SecurityConfigTests {
 
 	@Autowired
@@ -21,12 +21,13 @@ class SecurityConfigTests {
 
 	@Test
 	void rejectsRequestWithoutToken() throws Exception {
-		mvc.perform(get("/")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/portal/layout")).andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void acceptsRequestWithToken() throws Exception {
-		// No endpoints exist yet, so an authenticated request gets past security and hits 404.
-		mvc.perform(get("/").with(jwt())).andExpect(status().isNotFound());
+		// Past security; this user has no stored layout, hence 404 (= use the default).
+		mvc.perform(get("/api/portal/layout").with(jwt().jwt(token -> token.subject("someone"))))
+			.andExpect(status().isNotFound());
 	}
 }
